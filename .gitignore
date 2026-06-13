@@ -1,0 +1,23 @@
+# R
+.RData
+.Rhistory
+.Rapp.history
+*.rds
+
+# Jupyter
+.ipynb_checkpoints/
+
+# macOS metadata
+._*
+.DS_Store
+
+# Large raw data files (>50 MB — use data download instructions in README)
+rebels_dyads.csv
+rebels_dyads_full.csv
+rebels_dyads_full_veto.csv
+rebel_dyad_choice.csv
+vdem13.csv
+data1.csv
+
+# Intermediate/output data
+output.dat

@@ -1,0 +1,150 @@
+---
+title: "rebels_new"
+output: html_document
+date: "2024-07-28"
+---
+
+library(lme4)
+library(rio)
+library(sandwich)
+library(lmtest)
+library(lubridate)
+library(survival)
+library(ggsurvfit)
+library(ggfortify)
+library(readxl)
+library(dplyr)
+library(psych)
+library(lubridate)
+library(brglm)
+#library(Hmisc)
+library(jtools)
+library(interactions)
+library(ggplot2)
+library(xtable)
+library(stats)
+library(Hmisc)
+library(emmeans)
+library(pglm)
+library(lmerTest)
+library(survival)
+
+options(scipen = 999)
+
+```{r}
+#SOCIAL GOVERNANCE: 'Soc_Edu', 'Soc_Health', 'Soc_Infra', 'Soc_Trans', 'Soc_Law', 'Soc_Sec',
+#       'Soc_Jus', 'Soc_House', 'Soc_Rep', 'Soc_Aid'
+
+#POLITICAL GOVERNANCE: 'Pol_Flag', 'Pol_OrgGov', 'Pol_Elect', 'Pol_Gov', 'Pol_Border',
+#       'Pol_ID', 'Pol_PolWing',  'Pol_Media', 'Pol_Constitution'
+
+#ECONOMIC GOVERNANCE: 'Econ_Currency', 'Econ_IllegalNet', 'Econ_NegResource', 'Econ_Treaty',
+#       'Econ_Tax'
+```
+
+
+
+```{r}
+dyad <- import('rebels_dyads_full.csv')
+dyad$sup_cow <- as.factor(dyad$sup_cow)
+
+dyad$ext_sup <- as.numeric(dyad$ext_sup)
+
+dyad$gdppc <- scale(dyad$gdppc)
+dyad$milex <- scale(dyad$milex)
+dyad$kmdist <- scale(dyad$kmdist)
+```
+
+
+
+
+
+
+```{r}
+# regular regression with cluster standard errors 
+# add conflict-level controls 
+# exchange Vdem with Polity
+
+# table 1
+# model 1: simple logit (political)
+# model 2: simple logit (social)
+# model 3: simple logit (economic)
+# model 4: political + social + economic
+# model 5: external supporter vars + rebgov
+# model 6: external sup + conflict chars + rebgov 
+# model 7: all controls + rebgov 
+# model 8: model 7 + FE(sup_cow)
+
+# Robustness checks 
+
+# potentially see results in CCL 
+# Analysis could be criticized because interventions is not probable, cite matching article
+# Because of that we are attempting robustness check. We view as potential supporters only countries 
+# with mean(ext_sup) > 0.
+
+# 1. CLM - Conditional logit model
+# 2. CCCL - Constraint choice conditional logit 
+```
+
+
+
+```{r}
+model1_ro <- glm(ext_sup ~ Soc_Edu+ Soc_Health+ Soc_Infra+ Soc_Trans+ Soc_Law+ Soc_Sec+
+       Soc_Jus+ Soc_House+ Soc_Rep+ Soc_Aid+ Soc_Other, data = dyad, family = binomial)
+
+coeftest(model1_ro, vcov. = vcovCL(model1_ro, cluster = dyad$sup_cow, type = "HC0"))
+```
+
+
+```{r}
+model2_ro <- glm(ext_sup ~ Pol_Flag + Pol_OrgGov + Pol_Elect + Pol_Gov + Pol_Border +
+                       Pol_ID + Pol_PolWing + Pol_AttemptIO + Pol_JoinIO + Pol_Embassy +
+                       Pol_Media + Pol_Constitution + Pol_Other, data = dyad, family = binomial)
+
+coeftest(model2_ro, vcov. = vcovCL(model2_ro, cluster = dyad$sup_cow, type = "HC0"))
+```
+
+
+```{r}
+model3_ro <- glm(ext_sup ~ Econ_Currency+ Econ_IllegalNet+ Econ_NegResource+ Econ_Treaty+
+       Econ_Tax+ Econ_Other, data = dyad, family = binomial)
+
+coeftest(model3_ro, vcov. = vcovCL(model3_ro, cluster = dyad$sup_cow, type = "HC0"))
+```
+```
+
+
+```{r}
+model1_r <- glm(ext_sup ~ gdppc + milex + v2x_polyarchy + allies + contiguity + colrel + kmdist + territorial + major_power + rebstrength.num + poscoldwar91 + 
+                  pol_rg2  + soc_rg   + econ_rg,
+                  data = dyad, family = 'binomial')
+
+coeftest(model1_r, vcov. = vcovCL(model1_r, cluster = dyad$sup_cow, type = "HC0"))
+```
+
+
+```{r}
+
+model2_r <- glm(ext_sup ~  factor(sup_cow) + gdppc + milex + v2x_polyarchy + allies + contiguity + colrel + kmdist + territorial + major_power + rebstrength.num + poscoldwar91 + 
+                  pol_rg + soc_rg + econ_rg,
+                  data = dyad, family = 'binomial')
+
+
+coeftest(model2_r, vcov. = vcovCL(model2_r, cluster = dyad$sup_cow, type = "HC0"))
+```
+
+```{r}
+model3_r <- lmer(ext_sup ~  (1|sup_cow) + gdppc + milex + v2x_polyarchy + allies + contiguity + colrel + kmdist + territorial + major_power + rebstrength.num + poscoldwar91 +
+                  pol_rg + soc_rg + econ_rg,
+                  data = dyad, verbose = TRUE)
+
+summary(model3_r)
+```
+```{r}
+model_ccl <- clogit(ext_sup ~ pol_rg + soc_rg + econ_rg  +
+                      territorial + rebstrength.num + bdeadbest +
+                  allies + contiguity + colrel + kmdist, data = dyad, method = 'exact', control=coxph.control())
+
+summary(model_ccl)
+```
+
